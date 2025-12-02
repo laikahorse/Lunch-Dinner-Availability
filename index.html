@@ -1,0 +1,75 @@
+<!doctype html>
+const idx = arr.indexOf('Unavailable');
+if(idx>-1){ arr.splice(idx,1); } else { availability[key][person]=['Unavailable']; }
+} else {
+// if Unavailable present, remove it first
+const uidx = arr.indexOf('Unavailable'); if(uidx>-1) arr.splice(uidx,1);
+const idx = arr.indexOf(status);
+if(idx>-1) arr.splice(idx,1); else arr.push(status);
+}
+availability[key][person]=arr;
+// Note: to persist changes, edit availability.json in repo
+}
+
+
+function allPeopleAvailableForAny(key){
+if(!availability[key]) return false;
+return PEOPLE.every(p=>{
+const arr = availability[key][p] || [];
+if(arr.includes('Unavailable')) return false;
+return arr.length>0;
+});
+}
+
+
+// returns true if all people have the same meal (Lunch or Dinner) on that date
+function allPeopleAvailableForMeal(key){
+if(!availability[key]) return false;
+// check Lunch
+const everyoneLunch = PEOPLE.every(p=> (availability[key][p] || []).includes('Lunch') );
+const everyoneDinner = PEOPLE.every(p=> (availability[key][p] || []).includes('Dinner') );
+return everyoneLunch || everyoneDinner;
+}
+
+
+function computeSummary(){
+selectedPersonEl.textContent = selectedPerson; selectedStatusEl.textContent = selectedStatus;
+// Next date when everyone is free for a meal (Lunch/Dinner)
+const today = new Date(START_DATE);
+const horizon = new Date(END_DATE);
+let foundMeal = null; let foundAny = null;
+for(let d=new Date(today); d<=horizon; d.setDate(d.getDate()+1)){
+const key = dateToKey(d);
+if(allPeopleAvailableForMeal(key) && !foundMeal){ foundMeal = new Date(d); }
+if(allPeopleAvailableForAny(key) && !foundAny){ foundAny = new Date(d); }
+if(foundMeal && foundAny) break;
+}
+nextMealAllFree.textContent = foundMeal ? foundMeal.toDateString() : 'No date in range';
+nextAnyAllFree.textContent = foundAny ? foundAny.toDateString() : 'No date in range';
+
+
+// Dates when at least 2-3 people free in next 30 days from START_DATE
+multiFreeList.innerHTML='';
+const list = [];
+const limit = new Date(START_DATE); limit.setDate(limit.getDate()+30);
+for(let d=new Date(START_DATE); d<=limit; d.setDate(d.getDate()+1)){
+const key = dateToKey(d);
+const cnt = countPeopleFreeOn(key);
+if(cnt>=2 && cnt<4){ list.push({date:new Date(d),count:cnt,people:Object.keys(availability[key]||{}).filter(p=> (availability[key][p]||[]).length>0 && !(availability[key][p]||[]).includes('Unavailable'))}); }
+}
+list.slice(0,20).forEach(item=>{
+const li = document.createElement('li');li.textContent = `${item.date.toDateString()} — ${item.count} free: ${item.people.join(', ')}`;multiFreeList.appendChild(li);
+});
+}
+
+
+// initialize
+(async function(){
+await loadAvailability();
+renderCalendar();
+})();
+
+
+</script>
+</body>
+</html>
